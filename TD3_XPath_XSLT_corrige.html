@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<title>TD3 — XPath &amp; XSLT</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Sora:wght@300;600;800&display=swap');
+
+  :root {
+    --bg:       #0f1117;
+    --surface:  #181c27;
+    --card:     #1e2333;
+    --border:   #2d3452;
+    --accent:   #5b8dee;
+    --accent2:  #f7a948;
+    --accent3:  #4ecdc4;
+    --text:     #e2e8f0;
+    --muted:    #7888a4;
+    --code-bg:  #111827;
+    --tag-red:  #ff6b6b;
+    --tag-grn:  #43d9ad;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  header {
+    padding: 60px 40px 40px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, #0f1117 0%, #1a1f35 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 700px 400px at 80% 50%, rgba(91,141,238,.12), transparent);
+    pointer-events: none;
+  }
+  .badge {
+    display: inline-block;
+    background: rgba(91,141,238,.15);
+    border: 1px solid rgba(91,141,238,.4);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }
+  header h1 {
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800;
+    background: linear-gradient(90deg, #fff, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p { color: var(--muted); font-size: 14px; margin-top: 8px; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 40px 30px 80px; }
+
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 48px 0 20px;
+  }
+  .section-title .num {
+    width: 38px; height: 38px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 800;
+    font-size: 15px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .section-title h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .section-title h2 span { color: var(--muted); font-weight: 400; font-size: .9em; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 14px;
+    transition: border-color .2s;
+  }
+  .card:hover { border-color: rgba(91,141,238,.5); }
+
+  .q-header {
+    display: flex; align-items: flex-start; gap: 12px;
+    margin-bottom: 12px;
+  }
+  .q-num {
+    font-size: 11px; font-weight: 700;
+    background: rgba(247,169,72,.15);
+    color: var(--accent2);
+    border: 1px solid rgba(247,169,72,.3);
+    padding: 2px 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+  .q-text { color: var(--text); font-weight: 600; font-size: .97rem; }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--tag-grn);
+    overflow-x: auto;
+    margin: 8px 0 6px;
+  }
+  pre.xsl { border-left-color: var(--accent3); color: #88ccff; }
+  pre.comment { color: var(--muted); border-left-color: #555; font-size: .88rem; }
+
+  .note {
+    font-size: .83rem;
+    color: var(--muted);
+    margin-top: 6px;
+    padding-left: 4px;
+    font-style: italic;
+  }
+  .note b { color: var(--accent2); font-style: normal; }
+
+  .tag {
+    display: inline-block;
+    font-size: 11px; font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 20px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .tag.doc { background: rgba(78,205,196,.15); color: var(--accent3); border: 1px solid rgba(78,205,196,.3); }
+  .tag.fix { background: rgba(255,107,107,.15); color: var(--tag-red); border: 1px solid rgba(255,107,107,.3); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media(max-width:700px){ .grid2 { grid-template-columns: 1fr; } }
+
+  .preview-box {
+    background: #fff;
+    border-radius: 10px;
+    padding: 28px 32px;
+    color: #222;
+    font-family: Georgia, serif;
+    border: 1px solid var(--border);
+    margin-top: 12px;
+  }
+  .preview-box h1 { font-size: 2rem; text-align: center; margin-bottom: 16px; }
+  .preview-box p { margin: 3px 0; font-size: 15px; }
+  .preview-box .t-i { font-style: italic; }
+  .preview-box .t-r { color: #8B4513; }
+
+  .preview-pasta {
+    background: #fffdf7;
+    border-radius: 10px;
+    padding: 24px 28px;
+    color: #333;
+    font-family: Georgia, serif;
+    border: 1px solid var(--border);
+    margin-top: 12px;
+  }
+  .preview-pasta h1 { color: #c0392b; text-align:center; font-size:1.6rem; border-bottom:2px solid #c0392b; padding-bottom:8px; }
+  .preview-pasta h2 { color:#e67e22; font-size:1.1rem; margin:18px 0 8px; }
+  .preview-pasta .meta { text-align:center; font-style:italic; color:#777; font-size:13px; margin:6px 0 16px; }
+  .preview-pasta table { width:100%; border-collapse:collapse; font-size:13px; }
+  .preview-pasta th { background:#c0392b; color:#fff; padding:6px 10px; text-align:left; }
+  .preview-pasta td { padding:5px 10px; border-bottom:1px solid #ddd; }
+  .preview-pasta tr:nth-child(even) td { background:#fdf0ed; }
+  .preview-pasta .qty { font-weight:bold; color:#c0392b; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Master SDIA · ENSET Mohammedia</div>
+  <h1>TD n°3 · XPath &amp; XSLT</h1>
+  <p>Technologies du Web &amp; Web Sémantique — Corrigé complet</p>
+</header>
+
+<main>
+
+<div class="section-title">
+  <div class="num">1</div>
+  <h2>Sujet 1 · XPath <span>— document spaghetti.xml</span></h2>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">1.1</span><span class="q-text">Ensemble des éléments <code>&lt;ingredient&gt;</code></span></div>
+  <pre>//ingredient</pre>
+  <p class="note">Sélectionne les 11 éléments <b>&lt;ingredient&gt;</b> où qu'ils se trouvent dans l'arbre. Équivalent absolu : <code>/recette/ingredients/ingredient</code></p>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">1.2</span><span class="q-text">Les commentaires de la partie <code>&lt;preparation&gt;</code></span></div>
+  <pre>/recette/preparation//comment()</pre>
+  <p class="note">La fonction <b>comment()</b> cible les nœuds commentaires. Le <b>//</b> les recherche à n'importe quelle profondeur sous <code>&lt;preparation&gt;</code>.</p>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">1.3</span><span class="q-text">Les deux derniers commentaires du document</span></div>
+  <pre>(//comment())[last()-1] | (//comment())[last()]</pre>
+  <p class="note"><b>last()</b> retourne l'indice du dernier nœud dans le contexte. L'opérateur <b>|</b> est l'union de deux ensembles de nœuds.</p>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">1.4</span><span class="q-text">Nombre de nœuds suivant la 1ère phase de préparation</span></div>
+  <pre>count(/recette/preparation/phase[1]/following::*)</pre>
+  <p class="note">L'axe <b>following::</b> sélectionne tous les nœuds qui apparaissent <em>après</em> la phase[1] dans l'ordre du document (phases 2 à 7 → résultat : 6).</p>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">1.5</span><span class="q-text">Nœuds suivants / précédents la <code>&lt;fiche_technique&gt;</code></span></div>
+  <div class="grid2">
+    <div>
+      <p class="note" style="margin-bottom:6px"><b>Nœuds suivants (frères) :</b></p>
+      <pre>/recette/fiche_technique/following-sibling::*</pre>
+      <p class="note">→ retourne <b>&lt;ingredients&gt;</b> et <b>&lt;preparation&gt;</b></p>
+    </div>
+    <div>
+      <p class="note" style="margin-bottom:6px"><b>Nœuds précédents (frères) :</b></p>
+      <pre>/recette/fiche_technique/preceding-sibling::*</pre>
+      <p class="note">→ retourne <b>vide</b> (fiche_technique est le premier enfant)</p>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">1.6</span><span class="q-text">Nombre de phases dont le texte contient moins de 180 caractères</span></div>
+  <pre>count(//phase[string-length(normalize-space(.)) &lt; 180])</pre>
+  <p class="note"><b>normalize-space()</b> supprime les espaces multiples. <b>string-length()</b> compte les caractères. Le prédicat filtre les phases courtes.</p>
+</div>
+<div class="section-title" style="margin-top:48px">
+  <div class="num" style="background:var(--accent2)">1</div>
+  <h2>Sujet 1 · XPath <span>— document grandprix.xml (nœud contextuel = racine)</span></h2>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.1</span><span class="q-text">Tous les éléments de nom <code>&lt;attr&gt;</code></span></div>
+  <pre>//attr</pre>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.2</span><span class="q-text">Tous les éléments qui ont un attribut <code>order</code></span></div>
+  <pre>//*[@order]</pre>
+  <p class="note">Le prédicat <b>[@order]</b> teste la présence de l'attribut, sans contrainte sur sa valeur.</p>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.3</span><span class="q-text">Le fils <code>&lt;attr&gt;</code> de <code>&lt;cast&gt;</code></span></div>
+  <pre>/movie/cast/actor/attr</pre>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.4</span><span class="q-text">Le premier fils <code>&lt;n&gt;</code> d'un <code>&lt;Composer&gt;</code></span></div>
+  <pre>(//Composer/n)[1]</pre>
+  <p class="note">Les parenthèses autour de l'expression XPath sont nécessaires pour que le prédicat <b>[1]</b> porte sur l'ensemble résultat global.</p>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.5</span><span class="q-text">Le nœud attribut <code>Crew</code> de <code>&lt;filmography&gt;</code></span></div>
+  <pre>/movie/filmography/@Crew</pre>
+  <p class="note">L'axe <b>attribute::</b> (raccourci <b>@</b>) accède aux attributs XML. Résultat : <b>"production"</b>.</p>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.6</span><span class="q-text">Le quatrième fils de <code>&lt;filmography&gt;</code></span></div>
+  <pre>/movie/filmography/*[4]</pre>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.7</span><span class="q-text">Les quatre premiers fils de <code>&lt;filmography&gt;</code></span></div>
+  <pre>/movie/filmography/*[position() &lt;= 4]</pre>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.8</span><span class="q-text">Les nœuds attributs de nom <code>order</code></span></div>
+  <pre>//*/@order</pre>
+  <p class="note">Retourne tous les attributs <b>order</b> du document, quel que soit l'élément porteur.</p>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.9</span><span class="q-text">Nœud contextuel = <code>&lt;remainder&gt;</code> — sous-arbre de racine <code>&lt;Editor&gt;</code></span></div>
+  <pre>Editor</pre>
+  <p class="note">Depuis <b>&lt;remainder&gt;</b>, l'axe enfant implicite retourne directement les éléments <b>&lt;Editor&gt;</b> et tous leurs descendants.</p>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.10</span><span class="q-text">Nombre d'acteurs de premier plan (<code>&lt;cast&gt;</code>)</span></div>
+  <pre>count(/movie/cast/actor)</pre>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.11</span><span class="q-text">Nombre total de comédiens (cast + remainder + miscellaneous)</span></div>
+  <pre>count(/movie/cast/actor | /movie/remainder/actor | /movie/miscellaneous/actor)</pre>
+  <p class="note">L'opérateur <b>|</b> est l'union d'ensembles de nœuds. Version concise : <code>count(//actor)</code></p>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.12a</span><span class="q-text">Chaîne présentant le film : titre (année) – réalisateur</span></div>
+  <pre>concat(/movie/title, ' (', /movie/year, ') - ', /movie/director)</pre>
+  <p class="note">Résultat : <b>Grand Prix (1966) - John Frankenheimer</b></p>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">2.12b</span><span class="q-text">Intervenants dont le prénom est <code>Bob</code></span></div>
+  <pre>//*[starts-with(n, 'Bob')]</pre>
+  <p class="note">Retourne <b>Bob Johnson</b> (remainder) et <b>Bob Smith</b> (miscellaneous). Variante : <code>contains(n,'Bob')</code></p>
+</div>
+<div class="section-title">
+  <div class="num" style="background:var(--accent3); color:#0f1117">2</div>
+  <h2>Sujet 2 · Feuille XSLT <span>— biblio.xml → HTML</span></h2>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">Q1</span><span class="q-text">Feuille XSLT <code>biblio.xsl</code></span></div>
+  <pre class="xsl">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;xsl:stylesheet version="1.0"
+  xmlns:xsl="http://www.w3.org/1999/XSL/Transform"&gt;
+
+  &lt;xsl:output method="html" encoding="UTF-8"/&gt;
+
+  &lt;xsl:template match="/"&gt;
+    &lt;html&gt;
+      &lt;head&gt;
+        &lt;style&gt;
+          .titre { font-style: italic; }
+          .ref   { color: #8B4513;    }
+        &lt;/style&gt;
+      &lt;/head&gt;
+      &lt;body&gt;
+        &lt;h1&gt;Bibliotheque&lt;/h1&gt;
+        &lt;xsl:for-each select="bibliotheque/livre"&gt;
+          &lt;p&gt;
+            &lt;span class="titre"&gt;&lt;xsl:value-of select="titre"/&gt;&lt;/span&gt;
+            &lt;xsl:text&gt; &lt;/xsl:text&gt;
+            &lt;xsl:value-of select="auteur"/&gt;
+            &lt;xsl:text&gt; &lt;/xsl:text&gt;
+            &lt;span class="ref"&gt;&lt;xsl:value-of select="ref"/&gt;&lt;/span&gt;
+          &lt;/p&gt;
+        &lt;/xsl:for-each&gt;
+      &lt;/body&gt;
+    &lt;/html&gt;
+  &lt;/xsl:template&gt;
+
+&lt;/xsl:stylesheet&gt;</pre>
+
+  <div class="preview-box">
+    <h1>Bibliotheque</h1>
+    <p><span class="t-i">N ou M</span> Agatha Christie <span class="t-r">Policier-C-15</span></p>
+    <p><span class="t-i">Le chien des Baskerville</span> Sir Arthur Conan Doyle <span class="t-r">Policier-D-3</span></p>
+    <p><span class="t-i">Dune</span> Franck Heckbert <span class="t-r">Fiction-H-1</span></p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">Q2</span><span class="q-text">Tri alphabétique par titre — ligne à ajouter</span></div>
+  <pre class="xsl">&lt;!-- Ajouter IMMÉDIATEMENT après &lt;xsl:for-each select="..."&gt; --&gt;
+&lt;xsl:sort select="titre"/&gt;</pre>
+  <p class="note">L'instruction <b>xsl:sort</b> doit être le premier enfant de <b>xsl:for-each</b>. L'attribut <code>order="ascending"</code> est la valeur par défaut.</p>
+</div>
+
+<div class="section-title">
+  <div class="num" style="background:#ff6b6b">3</div>
+  <h2>Sujet 3 · XSLT Spaghetti <span>— spaghetti.xml → XHTML</span></h2>
+</div>
+
+<div class="card">
+  <div class="q-header"><span class="q-num">XSL</span><span class="q-text">Feuille de transformation <code>spaghetti.xsl</code></span></div>
+  <pre class="xsl">&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;xsl:stylesheet version="1.0"
+  xmlns:xsl="http://www.w3.org/1999/XSL/Transform"&gt;
+
+  &lt;xsl:output method="html" encoding="UTF-8"
+    doctype-public="-//W3C//DTD XHTML 1.0 Strict//EN"/&gt;
+
+  &lt;xsl:template match="/"&gt;
+    &lt;html&gt;
+      &lt;head&gt;
+        &lt;title&gt;&lt;xsl:value-of select="recette/fiche_technique/titre"/&gt;&lt;/title&gt;
+        &lt;style&gt;/* styles ici */&lt;/style&gt;
+      &lt;/head&gt;
+      &lt;body&gt;
+        &lt;h1&gt;&lt;xsl:value-of select="recette/fiche_technique/titre"/&gt;&lt;/h1&gt;
+        &lt;p class="meta"&gt;
+          Pour &lt;xsl:value-of select="recette/fiche_technique/portions"/&gt; personnes —
+          Durée : &lt;xsl:value-of select="recette/fiche_technique/duree"/&gt;
+        &lt;/p&gt;
+
+        &lt;h2&gt;Ingrédients&lt;/h2&gt;
+        &lt;table&gt;
+          &lt;tr&gt;&lt;th&gt;Quantité&lt;/th&gt;&lt;th&gt;Ingrédient&lt;/th&gt;&lt;/tr&gt;
+          &lt;xsl:for-each select="recette/ingredients/ingredient"&gt;
+            &lt;tr&gt;
+              &lt;td&gt;&lt;xsl:value-of select="@quantite"/&gt;&lt;/td&gt;
+              &lt;td&gt;&lt;xsl:value-of select="."/&gt;&lt;/td&gt;
+            &lt;/tr&gt;
+          &lt;/xsl:for-each&gt;
+        &lt;/table&gt;
+      &lt;/body&gt;
+    &lt;/html&gt;
+  &lt;/xsl:template&gt;
+
+&lt;/xsl:stylesheet&gt;</pre>
+
+  <p class="note" style="margin:10px 0 12px"><b>Association XML ↔ XSL</b> — ajouter dans <code>spaghetti.xml</code> (ligne 2) :</p>
+  <pre class="comment">&lt;?xml-stylesheet type="text/xsl" href="spaghetti.xsl"?&gt;</pre>
+
+  <!-- Aperçu HTML -->
+  <div class="preview-pasta">
+    <h1>🍝 Spaghetti à la Bolognaise</h1>
+    <p class="meta">Pour 4 personnes — Durée : 45 minutes — Difficulté : facile</p>
+    <h2>🍝 Ingrédients</h2>
+    <table>
+      <tr><th>Quantité</th><th>Ingrédient</th></tr>
+      <tr><td class="qty">500g</td><td>spaghetti</td></tr>
+      <tr><td class="qty">400g</td><td>viande hachée de bœuf</td></tr>
+      <tr><td class="qty">1 boite</td><td>tomates pelées en conserve</td></tr>
+      <tr><td class="qty">2</td><td>oignons</td></tr>
+      <tr><td class="qty">3 gousses</td><td>ail</td></tr>
+      <tr><td class="qty">2 cuillères</td><td>huile d'olive</td></tr>
+      <tr><td class="qty">1 cuillère</td><td>concentré de tomate</td></tr>
+      <tr><td class="qty">1 verre</td><td>vin rouge</td></tr>
+      <tr><td class="qty">1 bouquet</td><td>herbes de Provence</td></tr>
+      <tr><td class="qty">au goût</td><td>sel et poivre</td></tr>
+      <tr><td class="qty">50g</td><td>parmesan râpé</td></tr>
+    </table>
+  </div>
+</div>
+
+</main>
+</body>
+</html>
